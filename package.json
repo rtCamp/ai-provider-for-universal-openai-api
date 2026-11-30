@@ -20,31 +20,31 @@
 		"npm": ">=10.0.0"
 	},
 	"dependencies": {
-		"@wordpress/api-fetch": "^7.57.0",
+		"@wordpress/api-fetch": "^8.2.0",
 		"@wordpress/components": "^32.2.0",
 		"@wordpress/element": "^6.46.0",
-		"@wordpress/i18n": "^6.30.0",
+		"@wordpress/i18n": "^7.2.0",
 		"@wordpress/icons": "^21.0.0",
 		"dompurify": "^3.4.17",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1"
 	},
 	"devDependencies": {
-		"@babel/core": "^7.29.7",
-		"@types/react": "^18.3.31",
-		"@types/react-dom": "^18.3.7",
-		"@wordpress/babel-preset-default": "^8.56.0",
-		"@wordpress/browserslist-config": "^6.57.0",
-		"@wordpress/eslint-plugin": "^24.2.0",
-		"@wordpress/scripts": "^31.8.0",
-		"browserslist": "^4.29.5",
-		"eslint": "^8.57.1",
+		"@babel/core": "^8.1.4",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@wordpress/babel-preset-default": "^10.2.0",
+		"@wordpress/browserslist-config": "^7.2.0",
+		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/scripts": "^37.2.0",
+		"browserslist": "^4.29.6",
+		"eslint": "^9.39.5",
 		"eslint-plugin-eslint-comments": "^3.2.0",
 		"eslint-plugin-import": "^2.32.0",
-		"eslint-plugin-jest": "^27.9.0",
+		"eslint-plugin-jest": "^29.17.2",
 		"globals": "^17.14.0",
 		"npm-run-all": "^4.1.5",
-		"typescript": "^5.9.3"
+		"typescript": "^6.0.3"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
@@ -60,25 +60,5 @@
 		"lint": "npm-run-all --parallel lint:*",
 		"plugin-zip": "wp-scripts plugin-zip",
 		"i18n:pot": "wp i18n make-pot . languages/ai-provider-for-universal-openai-api.pot --domain=ai-provider-for-universal-openai-api --exclude=node_modules,vendor,tests"
-	},
-	"overrides": {
-		"@babel/core": "^7.29.7",
-		"basic-ftp": "^6.2.5",
-		"eslint": "^8.57.1",
-		"minimatch": "^3.1.5",
-		"serialize-javascript": ">=7.0.3",
-		"webpack-dev-server@<=5.2.0": ">=5.2.1",
-		"uuid": ">=14.0.0",
-		"js-yaml": "^4.1.2",
-		"markdown-it": "^14.1.0",
-		"@opentelemetry/core": "^2.8.0",
-		"@opentelemetry/instrumentation-knex": ">=0.65.0",
-		"@opentelemetry/instrumentation-mongoose": ">=0.67.0",
-		"@opentelemetry/instrumentation-mysql": ">=0.67.0",
-		"@opentelemetry/instrumentation-mysql2": ">=0.67.0",
-		"@opentelemetry/instrumentation-pg": ">=0.73.0",
-		"@opentelemetry/instrumentation-tedious": ">=0.40.0",
-		"adm-zip": "^0.6.0",
-		"zod": "^4.6.7"
 	}
 }
