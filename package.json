@@ -45,5 +45,15 @@
 		"lint": "npm-run-all --parallel lint:*",
 		"plugin-zip": "wp-scripts plugin-zip",
 		"i18n:pot": "wp i18n make-pot . languages/ai-provider-for-universal-openai-api.pot --domain=ai-provider-for-universal-openai-api --exclude=node_modules,vendor,tests"
+	},
+	"overrides": {
+		"serialize-javascript": "^7.0.3",
+		"minimatch": "^11.0.1",
+		"glob@7.2.3": {
+			"minimatch": "^3.1.2"
+		},
+		"smol-toml": "^1.9.0",
+		"katex": "^0.18.2",
+		"js-yaml": "^5.4.1"
 	}
 }
