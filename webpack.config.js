@@ -1,5 +1,5 @@
-const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
-const path = require( 'path' );
+const defaultConfig = require('@wordpress/scripts/config/webpack.config');
+const path = require('path');
 
 module.exports = {
 	...defaultConfig,
@@ -7,7 +7,7 @@ module.exports = {
 		'admin/settings': path.resolve(
 			process.cwd(),
 			'assets/admin/settings',
-			'index.ts',
+			'index.ts'
 		),
 	},
 };
