@@ -176,7 +176,7 @@ function escHtml(str: string): string {
 /**
  * Initializes the endpoint preset combobox component.
  *
- * @param {Function} [onEndpointCommit] Callback function when an endpoint is committed.
+ * @param {(url: string) => void} [onEndpointCommit] Callback function when an endpoint is committed.
  * @since 1.0.1
  */
 function initEndpointPreset(onEndpointCommit?: (url: string) => void): void {
@@ -236,7 +236,7 @@ function initEndpointPreset(onEndpointCommit?: (url: string) => void): void {
 		presets = JSON.parse(
 			wrapper.getAttribute('data-presets') || '[]'
 		) as Preset[];
-	} catch (e) {
+	} catch {
 		presets = [];
 	}
 
