@@ -57,7 +57,7 @@ jobs:
           path: ai-provider-for-universal-openai-api.zip
 
       - name: Upload release asset
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2.5.0
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: ai-provider-for-universal-openai-api.zip
         env:
