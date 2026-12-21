@@ -53,9 +53,17 @@ class OpenAiCompatibleProviderAvailability implements ProviderAvailabilityInterf
 	 * @return bool True for loopback, private, reserved and CGNAT IPs and local host names.
 	 */
 	private static function is_local_endpoint( string $url ): bool {
-		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+		$host = rtrim( strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) ), '.' );
 		if ( '' === $host ) {
 			return false;
+		}
+
+		// Check IPv4-mapped IPv6 (::ffff:a.b.c.d) by its IPv4 address.
+		if ( false !== filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			$packed = (string) inet_pton( $host );
+			if ( 0 === strpos( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ) {
+				$host = (string) inet_ntop( substr( $packed, 12 ) );
+			}
 		}
 
 		if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
