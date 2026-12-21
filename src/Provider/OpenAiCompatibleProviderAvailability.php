@@ -38,9 +38,42 @@ class OpenAiCompatibleProviderAvailability implements ProviderAvailabilityInterf
 		}
 
 		if ( $auth instanceof ApiKeyRequestAuthentication ) {
-			return '' !== $auth->getApiKey();
+			return '' !== $auth->getApiKey() || self::is_local_endpoint( OpenAiCompatibleProvider::url() );
 		}
 
 		return true;
+	}
+
+	/**
+	 * Checks whether a URL's host is local by name or IP, without a DNS lookup.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $url URL to check.
+	 * @return bool True for loopback, private, reserved and CGNAT IPs and local host names.
+	 */
+	private static function is_local_endpoint( string $url ): bool {
+		$host = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+		if ( '' === $host ) {
+			return false;
+		}
+
+		if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return false === filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE )
+				|| ( ip2long( $host ) & 0xFFC00000 ) === 0x64400000; // 100.64.0.0/10 (CGNAT, e.g. Tailscale).
+		}
+
+		// Single-label names: localhost and Docker Compose services such as "ollama".
+		if ( false === strpos( $host, '.' ) ) {
+			return true;
+		}
+
+		foreach ( [ '.localhost', '.local', '.internal', '.lan', '.home.arpa' ] as $suffix ) {
+			if ( substr( $host, -strlen( $suffix ) ) === $suffix ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
