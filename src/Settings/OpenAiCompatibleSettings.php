@@ -991,6 +991,8 @@ class OpenAiCompatibleSettings {
 			$id = trim( (string) $model['key'] );
 		} elseif ( isset( $model['selected_variant'] ) && '' !== trim( (string) $model['selected_variant'] ) ) {
 			$id = trim( (string) $model['selected_variant'] );
+		} elseif ( isset( $model['model'] ) && '' !== trim( (string) $model['model'] ) ) {
+			$id = trim( (string) $model['model'] );
 		}
 
 		if ( '' === $id ) {
