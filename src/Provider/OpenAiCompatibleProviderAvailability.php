@@ -47,7 +47,7 @@ class OpenAiCompatibleProviderAvailability implements ProviderAvailabilityInterf
 	/**
 	 * Checks whether a URL's host is local by name or IP, without a DNS lookup.
 	 *
-	 * @since 1.2.1
+	 * @since 1.2.5
 	 *
 	 * @param string $url URL to check.
 	 * @return bool True for loopback, private, reserved and CGNAT IPs and local host names.
