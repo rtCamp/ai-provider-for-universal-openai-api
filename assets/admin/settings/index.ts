@@ -14,6 +14,7 @@ interface AiProviderForUniversalOpenAiApiSettingsGlobal {
 	selectedImageModel?: string;
 	selectedSpeechModel?: string;
 	selectedDecisionModel?: string;
+	selectedEmbeddingModel?: string;
 	i18n?: {
 		loading?: string;
 		loaded?: string;
@@ -36,6 +37,7 @@ interface OpenAiCompatibleModel {
 	is_image?: boolean;
 	is_speech?: boolean;
 	is_decision?: boolean;
+	is_embedding?: boolean;
 }
 
 interface Preset {
@@ -491,6 +493,12 @@ function init(): void {
 		document.getElementById(
 			'universal_openai_connector_settings-decision-model'
 		)) as HTMLSelectElement | null;
+	const embeddingModelSelect = (document.getElementById(
+		'ai_provider_for_universal_openai_api_settings-embedding-model'
+	) ||
+		document.getElementById(
+			'universal_openai_connector_settings-embedding-model'
+		)) as HTMLSelectElement | null;
 
 	if (!textModelSelect || !imageModelSelect) {
 		initEndpointPreset();
@@ -508,6 +516,9 @@ function init(): void {
 	);
 	const decisionStatus = document.getElementById(
 		'openai-compatible-decision-model-status'
+	);
+	const embeddingStatus = document.getElementById(
+		'openai-compatible-embedding-model-status'
 	);
 	const ajaxUrl = settings.ajaxUrl || '';
 
@@ -550,6 +561,14 @@ function init(): void {
 				'loading'
 			);
 		}
+		if (embeddingModelSelect) {
+			setStatus(
+				embeddingStatus,
+				i18n.loading || 'Loading models...',
+				false,
+				'loading'
+			);
+		}
 
 		// Capture current select values before the async response arrives.
 		const currentTextModel = textModelSelect.value;
@@ -559,6 +578,9 @@ function init(): void {
 			: '';
 		const currentDecisionModel = decisionModelSelect
 			? decisionModelSelect.value
+			: '';
+		const currentEmbeddingModel = embeddingModelSelect
+			? embeddingModelSelect.value
 			: '';
 
 		// POST so the optional endpoint_url body parameter reaches the AJAX handler.
@@ -598,8 +620,8 @@ function init(): void {
 					);
 				}
 
-				// Filter models for text, image, speech, and decision SELECT elements.
-				// Text models use is_text flag when present, or exclude image and speech models.
+				// Filter models for text, image, speech, decision, and embedding SELECT elements.
+				// Text models use is_text flag when present, or exclude image, speech, and embedding models.
 				const textModels = payload.data.filter((model) => {
 					if (!model) {
 						return false;
@@ -607,7 +629,11 @@ function init(): void {
 					if (typeof model.is_text === 'boolean') {
 						return model.is_text;
 					}
-					return !model.is_image && !model.is_speech;
+					return (
+						!model.is_image &&
+						!model.is_speech &&
+						!model.is_embedding
+					);
 				});
 				const imageModels = payload.data.filter(
 					(model) => model && model.is_image
@@ -617,6 +643,9 @@ function init(): void {
 				);
 				const decisionModels = payload.data.filter(
 					(model) => model && model.is_decision
+				);
+				const embeddingModels = payload.data.filter(
+					(model) => model && model.is_embedding
 				);
 
 				// Populate SELECT elements, preserving the user's current selection.
@@ -644,6 +673,13 @@ function init(): void {
 							? decisionModels
 							: payload.data,
 						currentDecisionModel
+					);
+				}
+				if (embeddingModelSelect) {
+					clearAndFillSelect(
+						embeddingModelSelect,
+						embeddingModels,
+						currentEmbeddingModel
 					);
 				}
 
@@ -676,6 +712,14 @@ function init(): void {
 						'success'
 					);
 				}
+				if (embeddingModelSelect) {
+					setStatus(
+						embeddingStatus,
+						`${embeddingModels.length} ${loadedMsg}`,
+						false,
+						'success'
+					);
+				}
 			})
 			.catch((error: unknown) => {
 				if (gen !== fetchGeneration) {
@@ -694,6 +738,9 @@ function init(): void {
 				}
 				if (decisionModelSelect) {
 					setStatus(decisionStatus, message, true, 'error');
+				}
+				if (embeddingModelSelect) {
+					setStatus(embeddingStatus, message, true, 'error');
 				}
 			});
 	};
