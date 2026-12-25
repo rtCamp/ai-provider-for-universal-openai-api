@@ -21,9 +21,11 @@ use WordPress\AiClient\Providers\Models\Contracts\ModelInterface;
 use WordPress\AiClient\Providers\Models\DTO\ModelConfig;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 use WordPress\AiClient\Providers\Models\DTO\SupportedOption;
+use WordPress\AiClient\Providers\Models\EmbeddingGeneration\Contracts\EmbeddingGenerationModelInterface;
 use WordPress\AiClient\Providers\Models\Enums\OptionEnum;
 use rtCamp\AIProviderUniversalOpenAI\Metadata\OpenAiCompatibleModelMetadataDirectory;
 use rtCamp\AIProviderUniversalOpenAI\Models\OpenAiCompatibleDecisionModel;
+use rtCamp\AIProviderUniversalOpenAI\Models\OpenAiCompatibleEmbeddingGenerationModel;
 use rtCamp\AIProviderUniversalOpenAI\Models\OpenAiCompatibleImageGenerationModel;
 use rtCamp\AIProviderUniversalOpenAI\Models\OpenAiCompatibleTextGenerationModel;
 use rtCamp\AIProviderUniversalOpenAI\Models\OpenAiCompatibleTextToSpeechConversionModel;
@@ -92,10 +94,17 @@ class OpenAiCompatibleProvider extends AbstractApiProvider {
 			return new OpenAiCompatibleTextToSpeechConversionModel( $model_metadata, $provider_metadata );
 		}
 
+		if ( in_array( 'embedding_generation', $capabilities_string_list, true ) && interface_exists( EmbeddingGenerationModelInterface::class ) ) {
+			return new OpenAiCompatibleEmbeddingGenerationModel( $model_metadata, $provider_metadata );
+		}
+
 		$capabilities = $model_metadata->getSupportedCapabilities();
 		foreach ( $capabilities as $capability ) {
 			if ( $capability->isTextToSpeechConversion() ) {
 				return new OpenAiCompatibleTextToSpeechConversionModel( $model_metadata, $provider_metadata );
+			}
+			if ( $capability->isEmbeddingGeneration() && interface_exists( EmbeddingGenerationModelInterface::class ) ) {
+				return new OpenAiCompatibleEmbeddingGenerationModel( $model_metadata, $provider_metadata );
 			}
 			if ( $capability->isTextGeneration() ) {
 				return new OpenAiCompatibleTextGenerationModel( $model_metadata, $provider_metadata );

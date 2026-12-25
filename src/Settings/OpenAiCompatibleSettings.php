@@ -22,23 +22,25 @@ use WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication;
  */
 class OpenAiCompatibleSettings {
 
-	private const OPTION_GROUP           = 'ai-provider-for-universal-openai-api-settings';
-	private const OPTION_NAME            = 'ai_provider_for_universal_openai_api_settings';
-	private const PAGE_SLUG              = 'ai-provider-for-universal-openai-api';
-	private const SECTION_ID             = 'ai_provider_for_universal_openai_api_main';
-	private const AJAX_ACTION_MODELS     = 'ai_provider_for_universal_openai_api_models';
-	private const NONCE_ACTION           = 'ai_provider_for_universal_openai_api_nonce';
-	private const KEY_ENDPOINT_URL       = 'endpoint_url';
-	private const KEY_TEXT_MODEL         = 'text_model';
-	private const KEY_IMAGE_MODEL        = 'image_model';
-	private const KEY_SPEECH_MODEL       = 'speech_model';
-	private const KEY_DECISION_MODEL     = 'decision_model';
-	private const DEFAULT_ENDPOINT       = 'https://api.openai.com/v1';
-	private const DEFAULT_TEXT_MODEL     = '';
-	private const DEFAULT_IMAGE_MODEL    = '';
-	private const DEFAULT_SPEECH_MODEL   = '';
-	private const DEFAULT_DECISION_MODEL = '';
-	private const MODELS_CACHE_TTL       = HOUR_IN_SECONDS;
+	private const OPTION_GROUP            = 'ai-provider-for-universal-openai-api-settings';
+	private const OPTION_NAME             = 'ai_provider_for_universal_openai_api_settings';
+	private const PAGE_SLUG               = 'ai-provider-for-universal-openai-api';
+	private const SECTION_ID              = 'ai_provider_for_universal_openai_api_main';
+	private const AJAX_ACTION_MODELS      = 'ai_provider_for_universal_openai_api_models';
+	private const NONCE_ACTION            = 'ai_provider_for_universal_openai_api_nonce';
+	private const KEY_ENDPOINT_URL        = 'endpoint_url';
+	private const KEY_TEXT_MODEL          = 'text_model';
+	private const KEY_IMAGE_MODEL         = 'image_model';
+	private const KEY_SPEECH_MODEL        = 'speech_model';
+	private const KEY_DECISION_MODEL      = 'decision_model';
+	private const KEY_EMBEDDING_MODEL     = 'embedding_model';
+	private const DEFAULT_ENDPOINT        = 'https://api.openai.com/v1';
+	private const DEFAULT_TEXT_MODEL      = '';
+	private const DEFAULT_IMAGE_MODEL     = '';
+	private const DEFAULT_SPEECH_MODEL    = '';
+	private const DEFAULT_DECISION_MODEL  = '';
+	private const DEFAULT_EMBEDDING_MODEL = '';
+	private const MODELS_CACHE_TTL        = HOUR_IN_SECONDS;
 
 	/**
 	 * Initializes settings hooks.
@@ -120,6 +122,15 @@ class OpenAiCompatibleSettings {
 			self::SECTION_ID,
 			[ 'label_for' => self::OPTION_NAME . '-decision-model' ]
 		);
+
+		add_settings_field(
+			self::OPTION_NAME . '_embedding_model',
+			__( 'Default Embedding Model', 'ai-provider-for-universal-openai-api' ),
+			[ $this, 'render_embedding_model_field' ],
+			self::PAGE_SLUG,
+			self::SECTION_ID,
+			[ 'label_for' => self::OPTION_NAME . '-embedding-model' ]
+		);
 	}
 
 	/**
@@ -176,25 +187,29 @@ class OpenAiCompatibleSettings {
 		}
 		$endpoint_url = rtrim( $endpoint_url, '/' );
 
-		$text_model     = isset( $value[ self::KEY_TEXT_MODEL ] )
+		$text_model      = isset( $value[ self::KEY_TEXT_MODEL ] )
 			? sanitize_text_field( trim( (string) $value[ self::KEY_TEXT_MODEL ] ) )
 			: self::DEFAULT_TEXT_MODEL;
-		$image_model    = isset( $value[ self::KEY_IMAGE_MODEL ] )
+		$image_model     = isset( $value[ self::KEY_IMAGE_MODEL ] )
 			? sanitize_text_field( trim( (string) $value[ self::KEY_IMAGE_MODEL ] ) )
 			: self::DEFAULT_IMAGE_MODEL;
-		$speech_model   = isset( $value[ self::KEY_SPEECH_MODEL ] )
+		$speech_model    = isset( $value[ self::KEY_SPEECH_MODEL ] )
 			? sanitize_text_field( trim( (string) $value[ self::KEY_SPEECH_MODEL ] ) )
 			: self::DEFAULT_SPEECH_MODEL;
-		$decision_model = isset( $value[ self::KEY_DECISION_MODEL ] )
+		$decision_model  = isset( $value[ self::KEY_DECISION_MODEL ] )
 			? sanitize_text_field( trim( (string) $value[ self::KEY_DECISION_MODEL ] ) )
 			: self::DEFAULT_DECISION_MODEL;
+		$embedding_model = isset( $value[ self::KEY_EMBEDDING_MODEL ] )
+			? sanitize_text_field( trim( (string) $value[ self::KEY_EMBEDDING_MODEL ] ) )
+			: self::DEFAULT_EMBEDDING_MODEL;
 
 		return [
-			self::KEY_ENDPOINT_URL   => $endpoint_url,
-			self::KEY_TEXT_MODEL     => $text_model,
-			self::KEY_IMAGE_MODEL    => $image_model,
-			self::KEY_SPEECH_MODEL   => $speech_model,
-			self::KEY_DECISION_MODEL => $decision_model,
+			self::KEY_ENDPOINT_URL    => $endpoint_url,
+			self::KEY_TEXT_MODEL      => $text_model,
+			self::KEY_IMAGE_MODEL     => $image_model,
+			self::KEY_SPEECH_MODEL    => $speech_model,
+			self::KEY_DECISION_MODEL  => $decision_model,
+			self::KEY_EMBEDDING_MODEL => $embedding_model,
 		];
 	}
 
@@ -452,6 +467,29 @@ class OpenAiCompatibleSettings {
 	}
 
 	/**
+	 * Renders embedding model dropdown.
+	 *
+	 * @since 1.2.5
+	 */
+	public function render_embedding_model_field(): void {
+		$settings = self::get_settings();
+		$value    = (string) ( $settings[ self::KEY_EMBEDDING_MODEL ] ?? '' );
+		$id       = self::OPTION_NAME . '-embedding-model';
+		$name     = self::OPTION_NAME . '[' . self::KEY_EMBEDDING_MODEL . ']';
+		?>
+		<div class="openai-compatible-model-select-wrapper">
+			<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" class="regular-text">
+				<option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $value ); ?></option>
+			</select>
+			<span id="openai-compatible-embedding-model-status" class="openai-compatible-model-status"></span>
+		</div>
+		<p class="description">
+			<?php esc_html_e( 'Optional override. Leave as "Use AI Client default" to let WordPress AI Client choose.', 'ai-provider-for-universal-openai-api' ); ?>
+		</p>
+		<?php
+	}
+
+	/**
 	 * Enqueues settings page JavaScript.
 	 *
 	 * @since 1.0.0
@@ -487,7 +525,7 @@ class OpenAiCompatibleSettings {
 		wp_style_add_data( 'ai-provider-for-universal-openai-api-settings', 'rtl', 'replace' );
 
 		$settings_data = [
-			'ajaxUrl'               => esc_url_raw(
+			'ajaxUrl'                => esc_url_raw(
 				add_query_arg(
 					[
 						'action'   => self::AJAX_ACTION_MODELS,
@@ -496,11 +534,12 @@ class OpenAiCompatibleSettings {
 					admin_url( 'admin-ajax.php' )
 				)
 			),
-			'selectedTextModel'     => self::get_selected_text_model(),
-			'selectedImageModel'    => self::get_selected_image_model(),
-			'selectedSpeechModel'   => self::get_selected_speech_model(),
-			'selectedDecisionModel' => self::get_selected_decision_model(),
-			'i18n'                  => [
+			'selectedTextModel'      => self::get_selected_text_model(),
+			'selectedImageModel'     => self::get_selected_image_model(),
+			'selectedSpeechModel'    => self::get_selected_speech_model(),
+			'selectedDecisionModel'  => self::get_selected_decision_model(),
+			'selectedEmbeddingModel' => self::get_selected_embedding_model(),
+			'i18n'                   => [
 				'loading'         => __( 'Loading models…', 'ai-provider-for-universal-openai-api' ),
 				'loaded'          => __( 'models loaded.', 'ai-provider-for-universal-openai-api' ),
 				'errorLoad'       => __( 'Could not load models from endpoint.', 'ai-provider-for-universal-openai-api' ),
@@ -651,7 +690,7 @@ class OpenAiCompatibleSettings {
 				}
 				continue;
 			}
-			if ( ! self::is_likely_image_model( (string) $model['id'], $model ) && ! self::is_likely_speech_model( (string) $model['id'], $model ) && ! self::is_likely_decision_model( (string) $model['id'], $model ) ) {
+			if ( ! self::is_likely_image_model( (string) $model['id'], $model ) && ! self::is_likely_speech_model( (string) $model['id'], $model ) && ! self::is_likely_decision_model( (string) $model['id'], $model ) && ! self::is_likely_embedding_model( (string) $model['id'], $model ) ) {
 				return (string) $model['id'];
 			}
 		}
@@ -772,6 +811,43 @@ class OpenAiCompatibleSettings {
 	}
 
 	/**
+	 * Returns selected embedding model.
+	 *
+	 * @since 1.2.5
+	 */
+	public static function get_selected_embedding_model(): string {
+		$settings = self::get_settings();
+		return trim( (string) ( $settings[ self::KEY_EMBEDDING_MODEL ] ?? '' ) );
+	}
+
+	/**
+	 * Returns the effective embedding model identifier.
+	 *
+	 * Returns the user-configured embedding model when set. Otherwise fetches the
+	 * list of available models from the endpoint and returns the first model
+	 * that resembles an embedding model, or an empty string if none is found.
+	 *
+	 * @since 1.2.5
+	 */
+	public static function get_effective_embedding_model(): string {
+		$selected = self::get_selected_embedding_model();
+		if ( '' !== $selected ) {
+			return $selected;
+		}
+
+		foreach ( self::fetch_all_models() as $model ) {
+			if ( ! is_array( $model ) || empty( $model['id'] ) ) {
+				continue;
+			}
+			if ( ! empty( $model['is_embedding'] ) || self::is_likely_embedding_model( (string) $model['id'], $model ) ) {
+				return (string) $model['id'];
+			}
+		}
+
+		return '';
+	}
+
+	/**
 	 * Returns endpoint URL.
 	 *
 	 * @since 1.0.0
@@ -830,11 +906,12 @@ class OpenAiCompatibleSettings {
 	 */
 	private static function get_default_settings(): array {
 		return [
-			self::KEY_ENDPOINT_URL   => self::DEFAULT_ENDPOINT,
-			self::KEY_TEXT_MODEL     => self::DEFAULT_TEXT_MODEL,
-			self::KEY_IMAGE_MODEL    => self::DEFAULT_IMAGE_MODEL,
-			self::KEY_SPEECH_MODEL   => self::DEFAULT_SPEECH_MODEL,
-			self::KEY_DECISION_MODEL => self::DEFAULT_DECISION_MODEL,
+			self::KEY_ENDPOINT_URL    => self::DEFAULT_ENDPOINT,
+			self::KEY_TEXT_MODEL      => self::DEFAULT_TEXT_MODEL,
+			self::KEY_IMAGE_MODEL     => self::DEFAULT_IMAGE_MODEL,
+			self::KEY_SPEECH_MODEL    => self::DEFAULT_SPEECH_MODEL,
+			self::KEY_DECISION_MODEL  => self::DEFAULT_DECISION_MODEL,
+			self::KEY_EMBEDDING_MODEL => self::DEFAULT_EMBEDDING_MODEL,
 		];
 	}
 
@@ -967,20 +1044,15 @@ class OpenAiCompatibleSettings {
 	 * Formats a raw model entry from an API response into a normalized model array.
 	 *
 	 * Inspects output modalities and endpoints (e.g. from OpenRouter) and applies
-	 * keyword heuristics as a fallback to categorize text, image, speech, and decision models.
+	 * keyword heuristics as a fallback to categorize text, image, speech, decision, and embedding models.
 	 *
 	 * @since 1.2.0
 	 *
 	 * @param mixed $model Raw model data from API.
-	 * @return array{id: string, name: string, is_text: bool, is_image: bool, is_speech: bool, is_decision: bool}|null
+	 * @return array{id: string, name: string, is_text: bool, is_image: bool, is_speech: bool, is_decision: bool, is_embedding: bool}|null
 	 */
 	public static function format_model_entry( $model ): ?array {
 		if ( ! is_array( $model ) ) {
-			return null;
-		}
-
-		$type = isset( $model['type'] ) ? strtolower( trim( (string) $model['type'] ) ) : '';
-		if ( 'embedding' === $type ) {
 			return null;
 		}
 
@@ -1006,18 +1078,20 @@ class OpenAiCompatibleSettings {
 			$name = trim( (string) $model['display_name'] );
 		}
 
-		$is_image    = self::is_likely_image_model( $id, $model );
-		$is_speech   = self::is_likely_speech_model( $id, $model );
-		$is_decision = self::is_likely_decision_model( $id, $model );
-		$is_text     = self::is_likely_text_model( $id, $model, $is_image, $is_speech );
+		$is_embedding = self::is_likely_embedding_model( $id, $model );
+		$is_image     = self::is_likely_image_model( $id, $model );
+		$is_speech    = self::is_likely_speech_model( $id, $model );
+		$is_decision  = self::is_likely_decision_model( $id, $model );
+		$is_text      = ! $is_embedding && self::is_likely_text_model( $id, $model, $is_image, $is_speech );
 
 		return [
-			'id'          => $id,
-			'name'        => $name,
-			'is_text'     => $is_text,
-			'is_image'    => $is_image,
-			'is_speech'   => $is_speech,
-			'is_decision' => $is_decision,
+			'id'           => $id,
+			'name'         => $name,
+			'is_text'      => $is_text,
+			'is_image'     => $is_image,
+			'is_speech'    => $is_speech,
+			'is_decision'  => $is_decision,
+			'is_embedding' => $is_embedding,
 		];
 	}
 
@@ -1246,10 +1320,75 @@ class OpenAiCompatibleSettings {
 	}
 
 	/**
+	 * Returns true if the model ID or model data resembles an embedding model.
+	 *
+	 * Uses explicit type, output modalities, and endpoints when available,
+	 * falling back to keyword matching on the lowercased model identifier.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string               $model_id   The model identifier to inspect.
+	 * @param array<string, mixed> $model_data Optional raw model data.
+	 * @return bool True if the model resembles an embedding model.
+	 */
+	public static function is_likely_embedding_model( string $model_id, array $model_data = [] ): bool {
+		if ( ! empty( $model_data['is_embedding'] ) ) {
+			return true;
+		}
+
+		$type = isset( $model_data['type'] ) ? strtolower( trim( (string) $model_data['type'] ) ) : '';
+		if ( 'embedding' === $type || 'embeddings' === $type ) {
+			return true;
+		}
+
+		$output_modalities = self::extract_output_modalities( $model_data );
+		if ( ! empty( $output_modalities ) ) {
+			if ( in_array( 'embeddings', $output_modalities, true ) || in_array( 'embedding', $output_modalities, true ) ) {
+				return true;
+			}
+		}
+
+		$endpoints = isset( $model_data['endpoints'] ) && is_array( $model_data['endpoints'] ) ? $model_data['endpoints'] : [];
+		if ( in_array( '/api/v1/embeddings', $endpoints, true ) || in_array( '/v1/embeddings', $endpoints, true ) ) {
+			return true;
+		}
+
+		$modality = isset( $model_data['architecture']['modality'] ) ? (string) $model_data['architecture']['modality'] : '';
+		if ( '' !== $modality && ( false !== strpos( $modality, '->embeddings' ) || false !== strpos( $modality, '->embedding' ) ) ) {
+			return true;
+		}
+
+		$lower    = strtolower( $model_id );
+		$keywords = [
+			'embedding',
+			'embed',
+			'text-embedding-',
+			'bge-',
+			'nomic-embed-',
+			'mxbai-embed',
+			'jina-embeddings',
+			'all-minilm',
+			'snowflake-arctic-embed',
+			'e5-',
+			'gte-',
+		];
+
+		$is_embedding = false;
+		foreach ( $keywords as $keyword ) {
+			if ( false !== strpos( $lower, $keyword ) ) {
+				$is_embedding = true;
+				break;
+			}
+		}
+
+		return (bool) apply_filters( 'openai_compatible_is_likely_embedding_model', $is_embedding, $model_id, $model_data );
+	}
+
+	/**
 	 * Filter the models list request URL for Universal OpenAI Connector.
 	 *
 	 * For OpenRouter (openrouter.ai), append output_modalities query parameter
-	 * to fetch text, image, speech, and decision models, and sort by pricing-low-to-high.
+	 * to fetch text, image, speech, decision, and embedding models, and sort by pricing-low-to-high.
 	 *
 	 * @param string $models_url The default constructed models URL.
 	 * @param string $endpoint   The user-configured base endpoint URL.
@@ -1258,7 +1397,7 @@ class OpenAiCompatibleSettings {
 	public function custom_ai_endpoint_models_url( $models_url, $endpoint ) {
 		if ( false !== strpos( $endpoint, 'openrouter.ai' ) || false !== strpos( $models_url, 'openrouter.ai' ) ) {
 			$models_url = add_query_arg( 'order', 'pricing-low-to-high', $models_url );
-			return add_query_arg( 'output_modalities', 'text,image,speech,decisions', $models_url );
+			return add_query_arg( 'output_modalities', 'text,image,speech,decisions,embeddings', $models_url );
 		}
 
 		return $models_url;

@@ -16,6 +16,7 @@ use WordPress\AiClient\Messages\Enums\ModalityEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModelMetadataDirectory;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 use WordPress\AiClient\Providers\Models\DTO\SupportedOption;
+use WordPress\AiClient\Providers\Models\EmbeddingGeneration\Contracts\EmbeddingGenerationModelInterface;
 use WordPress\AiClient\Providers\Models\Enums\CapabilityEnum;
 use WordPress\AiClient\Providers\Models\Enums\OptionEnum;
 use rtCamp\AIProviderUniversalOpenAI\Settings\OpenAiCompatibleSettings;
@@ -37,7 +38,8 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 	 * @return array<string, \WordPress\AiClient\Providers\Models\DTO\ModelMetadata>
 	 */
 	protected function sendListModelsRequest(): array {
-		$models_map = [];
+		$models_map          = [];
+		$supports_embeddings = interface_exists( EmbeddingGenerationModelInterface::class );
 
 		$all_models = OpenAiCompatibleSettings::fetch_all_models();
 		foreach ( $all_models as $model ) {
@@ -50,9 +52,14 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 				continue;
 			}
 
-			$is_image  = ! empty( $model['is_image'] ) || OpenAiCompatibleSettings::is_likely_image_model( $model_id, $model );
-			$is_speech = ! empty( $model['is_speech'] ) || OpenAiCompatibleSettings::is_likely_speech_model( $model_id, $model );
-			if ( $is_image ) {
+			$is_embedding = ! empty( $model['is_embedding'] ) || OpenAiCompatibleSettings::is_likely_embedding_model( $model_id, $model );
+			$is_image     = ! empty( $model['is_image'] ) || OpenAiCompatibleSettings::is_likely_image_model( $model_id, $model );
+			$is_speech    = ! empty( $model['is_speech'] ) || OpenAiCompatibleSettings::is_likely_speech_model( $model_id, $model );
+			if ( $is_embedding ) {
+				if ( $supports_embeddings ) {
+					$models_map[ $model_id ] = $this->createEmbeddingModelMetadata( $model_id );
+				}
+			} elseif ( $is_image ) {
 				$models_map[ $model_id ] = $this->createImageModelMetadata( $model_id );
 			} elseif ( $is_speech ) {
 				$models_map[ $model_id ] = $this->createTtsModelMetadata( $model_id );
@@ -81,6 +88,13 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 		if ( '' !== $speech_model ) {
 			if ( ! isset( $models_map[ $speech_model ] ) ) {
 				$models_map[ $speech_model ] = $this->createTtsModelMetadata( $speech_model );
+			}
+		}
+
+		if ( $supports_embeddings ) {
+			$embedding_model = trim( OpenAiCompatibleSettings::get_effective_embedding_model() );
+			if ( '' !== $embedding_model && ! isset( $models_map[ $embedding_model ] ) ) {
+				$models_map[ $embedding_model ] = $this->createEmbeddingModelMetadata( $embedding_model );
 			}
 		}
 
@@ -226,6 +240,29 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 				),
 				new SupportedOption( OptionEnum::outputFileType(), [ FileTypeEnum::inline() ] ),
 				new SupportedOption( OptionEnum::outputSpeechVoice() ),
+				new SupportedOption( OptionEnum::customOptions() ),
+			]
+		);
+	}
+
+	/**
+	 * Creates embedding generation metadata.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string $model_id Model identifier.
+	 * @return \WordPress\AiClient\Providers\Models\DTO\ModelMetadata The configured model metadata.
+	 */
+	private function createEmbeddingModelMetadata( string $model_id ): ModelMetadata {
+		return new ModelMetadata(
+			$model_id,
+			$model_id,
+			[
+				CapabilityEnum::embeddingGeneration(),
+			],
+			[
+				new SupportedOption( OptionEnum::inputModalities(), [ [ ModalityEnum::text() ] ] ),
+				new SupportedOption( OptionEnum::dimensions() ),
 				new SupportedOption( OptionEnum::customOptions() ),
 			]
 		);
