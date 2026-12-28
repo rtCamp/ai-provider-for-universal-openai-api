@@ -23,7 +23,7 @@
 		"@wordpress/babel-preset-default": "^10.4.1",
 		"@wordpress/browserslist-config": "^7.4.1",
 		"@wordpress/eslint-plugin": "^28.2.0",
-		"@wordpress/scripts": "^37.3.0",
+		"@wordpress/scripts": "^38.0.1",
 		"eslint": "^9.39.5",
 		"eslint-plugin-eslint-comments": "^3.2.0",
 		"eslint-plugin-import": "^2.32.0",
