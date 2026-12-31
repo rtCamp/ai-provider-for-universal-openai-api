@@ -27,6 +27,20 @@ use rtCamp\AIProviderUniversalOpenAI\Settings\OpenAiCompatibleSettings;
 class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetadataDirectory {
 
 	/**
+	 * Keep the SDK's cached discovery order in sync with the saved defaults.
+	 */
+	protected function getBaseCacheKey(): string {
+		$context = [
+			parent::getBaseCacheKey(),
+			OpenAiCompatibleSettings::get_endpoint_url(),
+			OpenAiCompatibleSettings::get_selected_text_model(),
+			OpenAiCompatibleSettings::get_selected_image_model(),
+		];
+
+		return 'ai_client_' . md5( implode( "\0", $context ) );
+	}
+
+	/**
 	 * Returns metadata for available models.
 	 *
 	 * Fetches all models returned by the configured endpoint and maps each model
@@ -100,7 +114,20 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 
 		ksort( $models_map );
 
-		return $models_map;
+		// Without a model preference the SDK takes the first compatible entry.
+		// Prioritize saved defaults here, before the SDK resolves a concrete ID.
+		$defaults = [];
+		$selected = [
+			OpenAiCompatibleSettings::get_selected_text_model(),
+			OpenAiCompatibleSettings::get_selected_image_model(),
+		];
+		foreach ( $selected as $model_id ) {
+			if ( '' !== $model_id && isset( $models_map[ $model_id ] ) ) {
+				$defaults[ $model_id ] = $models_map[ $model_id ];
+			}
+		}
+
+		return $defaults + $models_map;
 	}
 
 	/**

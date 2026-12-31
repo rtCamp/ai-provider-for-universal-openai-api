@@ -33,9 +33,12 @@ class OpenAiCompatibleTextGenerationModel extends AbstractOpenAiCompatibleTextGe
 	protected function prepareGenerateTextParams( array $prompt ): array {
 		$params = parent::prepareGenerateTextParams( $prompt );
 
-		$selected_model = OpenAiCompatibleSettings::get_selected_text_model();
-		if ( '' !== $selected_model ) {
-			$params['model'] = $selected_model;
+		$requested_model = trim( (string) ( $params['model'] ?? '' ) );
+		if ( '' === $requested_model || 'default' === $requested_model ) {
+			$selected_model = OpenAiCompatibleSettings::get_selected_text_model();
+			if ( '' !== $selected_model ) {
+				$params['model'] = $selected_model;
+			}
 		}
 
 		// The `n` parameter (number of completions) is OpenAI-specific and rejected

@@ -98,6 +98,8 @@ Navigate to **Settings → AI Provider for Universal OpenAI API**:
 * **Default Text-to-Speech Model:** Select the default model used for speech synthesis. Populated dynamically from your endpoint.
 * **Default Decision Model:** Select the default model used for decision-making and content evaluation. Populated dynamically from your endpoint.
 
+An explicit text or image model ID takes precedence for that request only. For example, a background task can use a smaller model without changing the site default. Omit the model preference to use the saved default again.
+
 ### API Key
 
 Configure your API key in **Settings → Connectors** under the **AI Provider for Universal OpenAI API** provider. For local endpoints that do not require authentication, this field can be left blank.
