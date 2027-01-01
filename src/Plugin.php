@@ -25,6 +25,34 @@ use rtCamp\AIProviderUniversalOpenAI\Settings\OpenAiCompatibleSettings;
 class Plugin {
 
 	/**
+	 * Preview endpoint temporarily allowed during a verified admin AJAX request.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @var string
+	 */
+	private static string $active_preview_endpoint = '';
+
+	/**
+	 * Runs a callback while temporarily allowing the given preview endpoint.
+	 *
+	 * @since 1.2.5
+	 *
+	 * @param string   $endpoint Endpoint URL to temporarily allow.
+	 * @param callable $callback Callback to invoke with the preview endpoint active.
+	 * @return mixed Return value of the callback.
+	 */
+	public static function with_preview_endpoint( string $endpoint, callable $callback ) {
+		$previous                      = self::$active_preview_endpoint;
+		self::$active_preview_endpoint = trim( $endpoint );
+		try {
+			return $callback();
+		} finally {
+			self::$active_preview_endpoint = $previous;
+		}
+	}
+
+	/**
 	 * Initializes plugin hooks.
 	 *
 	 * @since 1.0.0
@@ -247,8 +275,8 @@ class Plugin {
 	/**
 	 * Retrieves candidate endpoint URLs.
 	 *
-	 * Returns both the saved endpoint URL and any preview endpoint URL sent during an
-	 * admin AJAX model listing request.
+	 * Returns both the saved endpoint URL and any preview endpoint URL temporarily
+	 * registered via with_preview_endpoint() during a verified admin AJAX request.
 	 *
 	 * @since 1.2.0
 	 *
@@ -262,13 +290,8 @@ class Plugin {
 			$endpoints[] = $configured;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Preview URL only read for host/port matching.
-		if ( isset( $_POST['endpoint_url'] ) && is_string( $_POST['endpoint_url'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$preview = trim( sanitize_text_field( wp_unslash( $_POST['endpoint_url'] ) ) );
-			if ( '' !== $preview ) {
-				$endpoints[] = $preview;
-			}
+		if ( '' !== self::$active_preview_endpoint ) {
+			$endpoints[] = self::$active_preview_endpoint;
 		}
 
 		return array_unique( $endpoints );
