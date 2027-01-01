@@ -27,6 +27,36 @@ use rtCamp\AIProviderUniversalOpenAI\Settings\OpenAiCompatibleSettings;
 class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetadataDirectory {
 
 	/**
+	 * Returns the saved defaults in discovery order.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return string[] Model IDs, including empty settings.
+	 */
+	private function getSelectedModelIds(): array {
+		return [
+			OpenAiCompatibleSettings::get_selected_text_model(),
+			OpenAiCompatibleSettings::get_selected_image_model(),
+			OpenAiCompatibleSettings::get_selected_speech_model(),
+			OpenAiCompatibleSettings::get_selected_embedding_model(),
+		];
+	}
+
+	/**
+	 * Keeps cached discovery order in sync with the endpoint and saved defaults.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return string The SDK cache prefix followed by the settings fingerprint.
+	 */
+	protected function getBaseCacheKey(): string {
+		$context   = $this->getSelectedModelIds();
+		$context[] = OpenAiCompatibleSettings::get_endpoint_url();
+
+		return parent::getBaseCacheKey() . '_' . md5( implode( "\0", $context ) );
+	}
+
+	/**
 	 * Returns metadata for available models.
 	 *
 	 * Fetches all models returned by the configured endpoint and maps each model
@@ -100,7 +130,17 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 
 		ksort( $models_map );
 
-		return $models_map;
+		// Without a model preference the SDK takes the first compatible entry.
+		// Prioritize saved defaults here, before the SDK resolves a concrete ID.
+		$defaults = [];
+		foreach ( $this->getSelectedModelIds() as $model_id ) {
+			if ( '' === $model_id || ! isset( $models_map[ $model_id ] ) ) {
+				continue;
+			}
+			$defaults[ $model_id ] = $models_map[ $model_id ];
+		}
+
+		return $defaults + $models_map;
 	}
 
 	/**

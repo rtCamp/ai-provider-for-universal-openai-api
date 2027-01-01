@@ -33,9 +33,12 @@ class OpenAiCompatibleImageGenerationModel extends AbstractOpenAiCompatibleImage
 	protected function prepareGenerateImageParams( array $prompt ): array {
 		$params = parent::prepareGenerateImageParams( $prompt );
 
-		$selected_model = OpenAiCompatibleSettings::get_selected_image_model();
-		if ( '' !== $selected_model ) {
-			$params['model'] = $selected_model;
+		$requested_model = trim( (string) ( $params['model'] ?? '' ) );
+		if ( '' === $requested_model || 'default' === $requested_model ) {
+			$selected_model = OpenAiCompatibleSettings::get_selected_image_model();
+			if ( '' !== $selected_model ) {
+				$params['model'] = $selected_model;
+			}
 		}
 
 		// Many strict OpenAI-compatible backends reject OpenAI-specific parameters.

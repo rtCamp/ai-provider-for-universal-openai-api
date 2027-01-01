@@ -259,12 +259,13 @@ class OpenAiCompatibleEmbeddingGenerationModel extends AbstractApiBasedModel imp
 	 * @return string The model identifier.
 	 */
 	protected function resolve_model_id(): string {
-		$selected_model = OpenAiCompatibleSettings::get_selected_embedding_model();
-		if ( '' !== $selected_model ) {
-			return $selected_model;
+		$model_id = $this->metadata()->getId();
+		if ( '' !== $model_id && 'default' !== $model_id ) {
+			return $model_id;
 		}
 
-		return $this->metadata()->getId();
+		$selected_model = OpenAiCompatibleSettings::get_selected_embedding_model();
+		return '' !== $selected_model ? $selected_model : $model_id;
 	}
 
 	/**

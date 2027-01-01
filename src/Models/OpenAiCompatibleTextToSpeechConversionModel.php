@@ -125,10 +125,13 @@ class OpenAiCompatibleTextToSpeechConversionModel extends AbstractApiBasedModel 
 	protected function prepareConvertParams( array $prompt, string $mime_type ): array {
 		$config = $this->getConfig();
 
-		// Use the user's selected speech model from plugin settings if configured,
-		// otherwise fall back to the model ID requested from metadata.
-		$selected_model = OpenAiCompatibleSettings::get_selected_speech_model();
-		$model_id       = '' !== $selected_model ? $selected_model : $this->metadata()->getId();
+		$model_id = $this->metadata()->getId();
+		if ( '' === $model_id || 'default' === $model_id ) {
+			$selected_model = OpenAiCompatibleSettings::get_selected_speech_model();
+			if ( '' !== $selected_model ) {
+				$model_id = $selected_model;
+			}
+		}
 
 		$params = [
 			'model'           => $model_id,
