@@ -27,17 +27,33 @@ use rtCamp\AIProviderUniversalOpenAI\Settings\OpenAiCompatibleSettings;
 class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetadataDirectory {
 
 	/**
-	 * Keep the SDK's cached discovery order in sync with the saved defaults.
+	 * Returns the saved defaults in discovery order.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return string[] Model IDs, including empty settings.
 	 */
-	protected function getBaseCacheKey(): string {
-		$context = [
-			parent::getBaseCacheKey(),
-			OpenAiCompatibleSettings::get_endpoint_url(),
+	private function getSelectedModelIds(): array {
+		return [
 			OpenAiCompatibleSettings::get_selected_text_model(),
 			OpenAiCompatibleSettings::get_selected_image_model(),
+			OpenAiCompatibleSettings::get_selected_speech_model(),
+			OpenAiCompatibleSettings::get_selected_embedding_model(),
 		];
+	}
 
-		return 'ai_client_' . md5( implode( "\0", $context ) );
+	/**
+	 * Keeps cached discovery order in sync with the endpoint and saved defaults.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return string The SDK cache prefix followed by the settings fingerprint.
+	 */
+	protected function getBaseCacheKey(): string {
+		$context   = $this->getSelectedModelIds();
+		$context[] = OpenAiCompatibleSettings::get_endpoint_url();
+
+		return parent::getBaseCacheKey() . '_' . md5( implode( "\0", $context ) );
 	}
 
 	/**
@@ -117,14 +133,11 @@ class OpenAiCompatibleModelMetadataDirectory extends AbstractApiBasedModelMetada
 		// Without a model preference the SDK takes the first compatible entry.
 		// Prioritize saved defaults here, before the SDK resolves a concrete ID.
 		$defaults = [];
-		$selected = [
-			OpenAiCompatibleSettings::get_selected_text_model(),
-			OpenAiCompatibleSettings::get_selected_image_model(),
-		];
-		foreach ( $selected as $model_id ) {
-			if ( '' !== $model_id && isset( $models_map[ $model_id ] ) ) {
-				$defaults[ $model_id ] = $models_map[ $model_id ];
+		foreach ( $this->getSelectedModelIds() as $model_id ) {
+			if ( '' === $model_id || ! isset( $models_map[ $model_id ] ) ) {
+				continue;
 			}
+			$defaults[ $model_id ] = $models_map[ $model_id ];
 		}
 
 		return $defaults + $models_map;
