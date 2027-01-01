@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WordPress\AiClient\AiClient;
 use WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication;
+use rtCamp\AIProviderUniversalOpenAI\Plugin;
 
 /**
  * Class OpenAiCompatibleSettings.
@@ -594,10 +595,6 @@ class OpenAiCompatibleSettings {
 
 		$models_url = self::get_models_url( $endpoint );
 
-		if ( ! wp_http_validate_url( $models_url ) ) {
-			wp_send_json_error( __( 'Invalid or disallowed endpoint URL.', 'ai-provider-for-universal-openai-api' ), 400 );
-		}
-
 		$headers = [
 			'Accept' => 'application/json',
 		];
@@ -606,12 +603,25 @@ class OpenAiCompatibleSettings {
 			$headers['Authorization'] = 'Bearer ' . $api_key;
 		}
 
-		$response = wp_safe_remote_get(
-			$models_url,
-			[
-				'headers' => $headers,
-			]
+		$response = Plugin::with_preview_endpoint(
+			$endpoint,
+			static function () use ( $models_url, $headers ) {
+				if ( ! wp_http_validate_url( $models_url ) ) {
+					return null;
+				}
+
+				return wp_safe_remote_get(
+					$models_url,
+					[
+						'headers' => $headers,
+					]
+				);
+			}
 		);
+
+		if ( null === $response ) {
+			wp_send_json_error( __( 'Invalid or disallowed endpoint URL.', 'ai-provider-for-universal-openai-api' ), 400 );
+		}
 
 		if ( is_wp_error( $response ) ) {
 			wp_send_json_error(
